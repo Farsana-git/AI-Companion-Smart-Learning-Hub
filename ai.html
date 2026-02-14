@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Companion</title>
+<style>
+    body { font-family: Arial, sans-serif; margin:0; padding:0; background-color:#f0f2f5; }
+    header { background-color:#4a90e2; color:white; padding:20px; text-align:center; font-size:24px; font-weight:bold; }
+    #sidebar { width:200px; background-color:#fff; position:fixed; top:70px; bottom:0; left:0; border-right:1px solid #ccc; padding-top:10px; }
+    #sidebar button { width:100%; padding:10px; margin:5px 0; cursor:pointer; border:none; background-color:#f06292; color:white; border-radius:4px; font-size:16px; }
+    #sidebar button:hover { background-color:#ec407a; }
+    #mainContent { margin-left:220px; padding:20px; }
+    .page { display:none; margin-top:20px; }
+    input, textarea { padding:8px; margin:8px 0; width:250px; }
+    ul { list-style:none; padding:0; }
+    li { background:white; margin:5px 0; padding:10px; border-radius:6px; }
+    nav a { cursor:pointer; color:#4a90e2; font-weight:bold; margin:0 10px; text-decoration:none; }
+    nav a:hover { text-decoration:underline; }
+    button.smallBtn { padding:5px 10px; font-size:14px; margin-top:5px; }
+    #aiAnswer { background:#fff; padding:10px; border-radius:6px; min-height:50px; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<header>AI Companion</header>
+
+<!-- Sidebar Menu -->
+<div id="sidebar">
+    <button onclick="showOption('chat')">AI Chat</button>
+    <button onclick="showOption('smartLearning')">AI Smart Learning</button>
+    <button onclick="logout()">Logout</button>
+</div>
+
+<!-- Main Content Area -->
+<div id="mainContent">
+
+    <!-- AI Chat Page -->
+    <div id="chat" class="page">
+        <h2>AI Study Chat</h2>
+        <textarea id="userQuestion" placeholder="Ask a question"></textarea><br>
+        <button onclick="askQuestion()">Ask AI</button>
+        <h3>Answer:</h3>
+        <div id="aiAnswer">Your AI answer will appear here...</div>
+    </div>
+
+    <!-- AI Smart Learning -->
+    <div id="smartLearning" class="page">
+        <h2>AI Smart Learning App</h2>
+
+        <!-- Navigation inside Smart Learning -->
+        <nav>
+            <a onclick="navigate('signup')">Signup</a>
+            <a onclick="navigate('login')">Login</a>
+            <a onclick="navigate('upload')">Upload Notes/Files</a>
+            <a onclick="navigate('browse')">Browse Materials</a>
+            <a onclick="navigate('myuploads')">My Uploads</a>
+        </nav>
+
+        <!-- Signup Page -->
+        <div id="signup" class="page">
+            <h3>Signup</h3>
+            <input type="text" id="signupName" placeholder="Name"><br>
+            <input type="email" id="signupEmail" placeholder="Email"><br>
+            <input type="password" id="signupPassword" placeholder="Password"><br>
+            <button onclick="signup()">Signup</button>
+        </div>
+
+        <!-- Login Page -->
+        <div id="login" class="page">
+            <h3>Login</h3>
+            <input type="email" id="loginEmail" placeholder="Email"><br>
+            <input type="password" id="loginPassword" placeholder="Password"><br>
+            <button onclick="login()">Login</button>
+        </div>
+
+        <!-- Upload Notes/Files Page -->
+        <div id="upload" class="page">
+            <h3>Upload Notes / Files</h3>
+            <input type="text" id="noteTitle" placeholder="Title"><br>
+            <textarea id="noteContent" placeholder="Write your note here"></textarea><br>
+            <input type="file" id="noteFile" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg"><br>
+            <button onclick="upload()">Upload</button>
+
+            <h4>My Uploaded Items:</h4>
+            <ul id="myUploadsList"></ul>
+        </div>
+
+        <!-- Browse Materials Page -->
+        <div id="browse" class="page">
+            <h3>Browse Materials</h3>
+            <ul id="materialsList"></ul>
+        </div>
+
+        <!-- My Uploads Page -->
+        <div id="myuploads" class="page">
+            <h3>My Uploads</h3>
+            <ul id="myUploadsOnlyList"></ul>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // ===== Global Data =====
+    let users = [];
+    let loggedInUser = null;
+    let notes = [];
+    let uploadedFiles = [];
+
+    // ===== Sidebar Option Switch =====
+    function showOption(optionId) {
+        document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+        if(optionId === 'chat') document.getElementById('chat').style.display = 'block';
+        if(optionId === 'smartLearning') { document.getElementById('smartLearning').style.display='block'; navigate('login'); }
+    }
+
+    // ===== Smart Learning Navigation =====
+    function navigate(page) {
+        document.querySelectorAll('#smartLearning .page').forEach(p => p.style.display='none');
+        document.getElementById(page).style.display='block';
+        if(page==='browse') renderMaterials();
+        if(page==='myuploads') renderMyUploads();
+        if(page==='upload') renderMyUploads();
+    }
+
+    // ===== Signup/Login/Logout =====
+    function signup() {
+        const name = document.getElementById('signupName').value;
+        const email = document.getElementById('signupEmail').value;
+        const password = document.getElementById('signupPassword').value;
+        if(!name||!email||!password){ alert('All fields required'); return; }
+        if(users.find(u=>u.email===email)){ alert('Email exists'); return; }
+        users.push({name,email,password});
+        alert('Signup success'); navigate('login');
+    }
+
+    function login() {
+        const email = document.getElementById('loginEmail').value;
+        const password = document.getElementById('loginPassword').value;
+        const user = users.find(u=>u.email===email && u.password===password);
+        if(user){ loggedInUser=user; alert('Login success'); navigate('browse'); }
+        else alert('Invalid credentials');
+    }
+
+    function logout() { loggedInUser=null; alert('Logged out!'); showOption('chat'); }
+
+    // ===== Upload Notes/Files =====
+    function upload() {
+        if(!loggedInUser){ alert('Login first'); return; }
+        const title=document.getElementById('noteTitle').value;
+        const content=document.getElementById('noteContent').value;
+        const fileInput=document.getElementById('noteFile');
+        const file=fileInput.files[0];
+        if(!title){ alert('Title required'); return; }
+
+        if(content) notes.push({title, content, owner: loggedInUser.email});
+
+        if(file){
+            const reader=new FileReader();
+            reader.onload=function(e){
+                uploadedFiles.push({title, owner:loggedInUser.email, filename:file.name, dataUrl:e.target.result});
+                renderMyUploads();
+            }
+            reader.readAsDataURL(file);
+        }
+
+        alert('Upload success');
+        document.getElementById('noteTitle').value='';
+        document.getElementById('noteContent').value='';
+        fileInput.value='';
+        renderMyUploads();
+    }
+
+    // ===== Render Uploads and Browse =====
+    function renderMyUploadsOnly(){
+        const list=document.getElementById('myUploadsOnlyList'); list.innerHTML='';
+        if(!loggedInUser){ alert('Login first'); navigate('login'); return; }
+        notes.filter(n=>n.owner===loggedInUser.email).forEach(n=>{
+            const li=document.createElement('li'); li.innerHTML=`<strong>${n.title}</strong><br>${n.content}`; list.appendChild(li);
+        });
+        uploadedFiles.filter(f=>f.owner===loggedInUser.email).forEach(f=>{
+            const li=document.createElement('li'); li.innerHTML=`<strong>${f.title}</strong> - ${f.filename} <a href="${f.dataUrl}" download="${f.filename}">Download</a>`; list.appendChild(li);
+        });
+    }
+    function renderMyUploads(){ renderMyUploadsOnly(); }
+    function renderMaterials(){
+        const list=document.getElementById('materialsList'); list.innerHTML='';
+        notes.forEach(n=>{ const li=document.createElement('li'); li.innerHTML=`<strong>${n.title}</strong><br>${n.content}<br><em>by ${n.owner}</em>`; list.appendChild(li); });
+        uploadedFiles.forEach(f=>{ const li=document.createElement('li'); li.innerHTML=`<strong>${f.title}</strong> - ${f.filename} by ${f.owner} <a href="${f.dataUrl}" download="${f.filename}">Download</a>`; list.appendChild(li); });
+    }
+
+    // ===== AI Chat Feature =====
+    async function askQuestion(){
+        const question=document.getElementById('userQuestion').value;
+        if(!question){ alert('Type a question'); return; }
+
+        try {
+            const res=await fetch('http://localhost:5000/ask',{
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body: JSON.stringify({question})
+            });
+            const data=await res.json();
+            document.getElementById('aiAnswer').innerText=data.answer||'No answer';
+        } catch(err){
+            alert('Error connecting AI: '+err.message);
+        }
+    }
+
+    // Start default
+    showOption('chat');
+</script>
+</body>
+</html>
